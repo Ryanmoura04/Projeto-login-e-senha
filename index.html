@@ -1,0 +1,207 @@
+
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Site da APS</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, 'Helvetica Neue', Arial; }
+
+    body {
+      display: flex;
+      min-height: 100vh;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: url("fachada-pague-menos.jpg") center/cover no-repeat;
+      filter: blur(6px) brightness(0.9);
+      z-index: -1;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 880px;
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 12px;
+      box-shadow: 0 6px 30px rgba(20,40,80,0.15);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      overflow: hidden;
+      backdrop-filter: blur(5px);
+    }
+
+    .brand {
+      padding: 36px;
+      background: linear-gradient(180deg,#4f8cff,#2b61d6);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+    }
+
+    h1 { margin: 0; font-size: 24px; }
+    p.lead { margin: 0.5rem 0 0; font-size: 15px; opacity: .9; }
+
+    .forms { padding: 28px; background: rgba(255, 255, 255, 0.8); }
+    label { display: block; font-size: 13px; margin-top: 12px; }
+    input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #d6dbe9; margin-top: 6px; font-size: 14px; }
+    button { margin-top: 16px; padding: 10px 12px; border-radius: 10px; border: 0; background: #2b61d6; color: #fff; font-weight: 600; cursor: pointer; }
+    .secondary { background: #eef3ff; color: #2b61d6; }
+    .small { font-size: 13px; color: #6b7280; margin-top: 8px; }
+    .hidden { display: none; }
+    .profile { padding: 28px; }
+    .actions { margin-top: 14px; display: flex; gap: 10px; }
+
+    @media(max-width:800px){ .card{grid-template-columns:1fr} .brand{display:none} }
+  </style>
+</head>
+<body>
+  <div class="card" role="main">
+    <div class="brand">
+      <h1>Bem-vindo!</h1>
+      <p class="lead">Acesse ou crie sua conta para conhecer a Pague Menos.</p>
+    </div>
+
+    <div class="forms">
+      <div id="box-register">
+        <h2>Criar conta</h2>
+        <label for="r-username">Usuário</label>
+        <input id="r-username" autocomplete="username" />
+        <label for="r-password">Senha</label>
+        <input id="r-password" type="password" autocomplete="new-password" />
+        <label for="r-display">Nome que será exibido</label>
+        <input id="r-display" placeholder="Ex: Letícia" />
+        <button id="btn-register">Criar conta</button>
+        <p class="small">Já tem conta? <a href="#" id="to-login">Entrar</a></p>
+      </div>
+
+      <div id="box-login" class="hidden">
+        <h2>Entrar</h2>
+        <label for="l-username">Usuário</label>
+        <input id="l-username" autocomplete="username" />
+        <label for="l-password">Senha</label>
+        <input id="l-password" type="password" autocomplete="current-password" />
+        <button id="btn-login">Entrar</button>
+        <p class="small">Não tem conta? <a href="#" id="to-register">Criar</a></p>
+      </div>
+
+      <div id="box-profile" class="hidden profile">
+        <div>
+          <div id="profile-name" style="font-weight:700;font-size:18px">Nome</div>
+          <div id="profile-username" class="small">@usuario</div>
+        </div>
+
+        <div class="actions">
+          <button id="btn-logout">Sair</button>
+        </div>
+
+        <div style="margin-top:22px">
+          <h3>Visualização da sua página</h3>
+          <div id="page-view" style="margin-top:10px;padding:14px;border-radius:10px;border:1px dashed #e0e7ff;background:#fbfdff">
+            Olá, seja bem-vindo a Pague Menos! Agora venha pessoalmente!
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const KEY = 'app_users_v1';
+
+  function readUsers() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '{}'); }
+    catch(e) { return {}; }
+  }
+  function writeUsers(obj) { localStorage.setItem(KEY, JSON.stringify(obj)); }
+
+  function simpleHash(str) {
+    let h=0; for(let i=0;i<str.length;i++){ h=(h<<5)-h+str.charCodeAt(i); h=h&h; } return String(Math.abs(h));
+  }
+
+  const boxRegister = document.getElementById('box-register');
+  const boxLogin = document.getElementById('box-login');
+  const boxProfile = document.getElementById('box-profile');
+
+  document.getElementById('to-login').addEventListener('click', e=>{
+    e.preventDefault();
+    boxRegister.classList.add('hidden');
+    boxLogin.classList.remove('hidden');
+  });
+
+  document.getElementById('to-register').addEventListener('click', e=>{
+    e.preventDefault();
+    boxLogin.classList.add('hidden');
+    boxRegister.classList.remove('hidden');
+  });
+
+  document.getElementById('btn-register').addEventListener('click', ()=>{
+    const u = document.getElementById('r-username').value.trim();
+    const p = document.getElementById('r-password').value;
+    const d = document.getElementById('r-display').value.trim() || u;
+    if(!u || !p){ alert('Preencha usuário e senha.'); return; }
+    const users = readUsers();
+    if(users[u]){ alert('Usuário já existe. Escolha outro nome.'); return; }
+    users[u] = { password: simpleHash(p), display: d };
+    writeUsers(users);
+    alert('Conta criada com sucesso! Agora faça login.');
+    document.getElementById('r-username').value='';
+    document.getElementById('r-password').value='';
+    document.getElementById('r-display').value='';
+    boxRegister.classList.add('hidden');
+    boxLogin.classList.remove('hidden');
+  });
+
+  function showProfile(userObj, username) {
+    boxRegister.classList.add('hidden');
+    boxLogin.classList.add('hidden');
+    boxProfile.classList.remove('hidden');
+    document.getElementById('profile-name').textContent = userObj.display || username;
+    document.getElementById('profile-username').textContent = '@' + username;
+    document.getElementById('page-view').textContent =
+      "Olá, seja bem-vindo a Pague Menos! Agora venha pessoalmente!";
+    sessionStorage.setItem('current_user', username);
+  }
+
+  document.getElementById('btn-login').addEventListener('click', ()=>{
+    const u = document.getElementById('l-username').value.trim();
+    const p = document.getElementById('l-password').value;
+    if(!u || !p){ alert('Preencha usuário e senha.'); return; }
+    const users = readUsers();
+    const user = users[u];
+    if(!user || user.password !== simpleHash(p)){ alert('Usuário ou senha inválidos.'); return; }
+    document.getElementById('l-username').value='';
+    document.getElementById('l-password').value='';
+    showProfile(user, u);
+  });
+
+  document.getElementById('btn-logout').addEventListener('click', ()=>{
+    sessionStorage.removeItem('current_user');
+    boxProfile.classList.add('hidden');
+    boxLogin.classList.remove('hidden');
+  });
+
+  (function(){
+    const cur = sessionStorage.getItem('current_user');
+    if(cur){
+      const users = readUsers();
+      if(users[cur]) showProfile(users[cur], cur);
+    }
+  })();
+</script>
+</body>
+</html>
